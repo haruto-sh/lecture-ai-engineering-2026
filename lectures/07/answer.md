@@ -81,7 +81,7 @@
   - 公開範囲：画面は CloudFront 経由でインターネットから開けるが、ログインできるのは `allowed_emails` に登録した利用者だけで、画面からのサインアップはできない。API もインターネットから到達できるが、Cognito の認証トークンが必要で、未ログインの呼び出しは `HTTP/2 401` になった。URL は記載しない。
   - 構成：画面配信は `aws_cloudfront_distribution.website`、画面ファイルは `aws_s3_bucket.website` と `aws_s3_object`、認証は `aws_cognito_user_pool.chatbot`・`aws_cognito_user.allowed[0]`・`aws_cognito_user_pool_client.chatbot`、API は `aws_api_gateway_rest_api.chatbot`・`aws_api_gateway_resource.chat`・`aws_api_gateway_authorizer.cognito`、処理は `aws_lambda_function.chat`、モデル呼び出し権限は `aws_iam_role_policy.chat_lambda_bedrock`、ログは `aws_cloudwatch_log_group.chat_lambda` が担う。Terraform state の保存用 S3 バケットはアプリ用リソースとは別に作成した。
   - 月額試算（推論のみ）：利用量を 100 人 × 1 日 10 回 × 20 日 = 20,000 回/月と仮定した。ログの 1 回あたり入力 237・出力 512 トークンを使い、Amazon Nova Lite の単価を入力 $0.06 / 100 万トークン、出力 $0.24 / 100 万トークンとして計算すると、20,000 × (237 × 0.06 + 512 × 0.24) ÷ 1,000,000 = **約 $2.74/月**。単価は [Amazon Bedrock の料金ページ](https://aws.amazon.com/bedrock/pricing/) を参照。無料利用枠を差し引く前の推論料金であり、Lambda・API Gateway・CloudFront・S3・CloudWatch Logs などの料金は含まない。会話履歴が長くなると入力トークン数も増える。
-- AI ツールを使った箇所と、自分で確かめた範囲：AI に既存の演習記録の整理と月額試算を依頼した。記録済みの curl 結果・Lambda ログと Terraform のリソース定義を根拠としている。この環境では AWS 認証情報がなく、Terraform state の再確認はできていない。
+- AI ツールを使った箇所と、自分で確かめた範囲：AI に既存の演習記録の整理と月額試算を依頼した。記録済みの curl 結果・Lambda ログと Terraform のリソース定義を根拠としている。片付けでは AWS SSO のアカウントと state 用バケットの一致を確認し、Terraform state に管理中のリソースがないことを確認したうえで、36 リソースを削除した。
 - 気づき・疑問：未ログイン時の `401` により、API Gateway が Lambda の前段で認証していることが分かった。トークン数から推論費用を見積もれる一方、会話を続けると入力トークン数が増えるため、1 回あたりの費用も一定ではない。
 
 ### 実装 の記録
